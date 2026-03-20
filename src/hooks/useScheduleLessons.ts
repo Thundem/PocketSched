@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { AppState } from 'react-native';
 import { Lesson } from '../db/schema';
 import { updateSortOrders } from '../db/database';
 import { TimeEngine } from '../services/timeEngine';
@@ -18,8 +19,19 @@ function formatDate(d: Date): string {
 export function useScheduleLessons(isTomorrow: boolean) {
   const { lessons: allLessons, overrides, hiddenSubgroup, isReady, refresh } = useScheduleStore();
   const [activeLessonId, setActiveLessonId] = useState('');
+  const [currentDateObj, setCurrentDateObj] = useState(new Date());
 
-  const targetDate = new Date();
+  useEffect(() => {
+    // Update the date object when the app comes to foreground
+    const subscription = AppState.addEventListener('change', nextAppState => {
+      if (nextAppState === 'active') {
+        setCurrentDateObj(new Date());
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const targetDate = new Date(currentDateObj);
   if (isTomorrow) targetDate.setDate(targetDate.getDate() + 1);
   const targetDayOfWeek = targetDate.getDay() === 0 ? 7 : targetDate.getDay();
   const dateStr = formatDate(targetDate);
@@ -54,15 +66,29 @@ export function useScheduleLessons(isTomorrow: boolean) {
       return sa !== sb ? sa - sb : a.start_time.localeCompare(b.start_time);
     });
     return result;
-  }, [allLessons, overrides, hiddenSubgroup, isReady, isTomorrow]);
+  }, [allLessons, overrides, hiddenSubgroup, isReady, isTomorrow, targetDayOfWeek, dateStr, currentDateObj.toISOString().split('T')[0]]);
 
   // Update active-lesson indicator every minute while mounted
   useEffect(() => {
-    if (isTomorrow || lessons.length === 0) { setActiveLessonId(''); return; }
     const update = () => {
+      // Force update the current date object periodically
+      // to ensure day rolls over at midnight seamlessly
+      const newActiveDate = new Date();
+      setCurrentDateObj(prev => {
+        if (prev.getDate() !== newActiveDate.getDate() || prev.getMonth() !== newActiveDate.getMonth()) {
+          return newActiveDate;
+        }
+        return prev;
+      });
+
+      if (isTomorrow || lessons.length === 0) { 
+        setActiveLessonId(''); 
+        return; 
+      }
       const active = timeEngine.getActiveLesson(lessons);
       setActiveLessonId(active?.id ?? '');
     };
+    
     update();
     const id = setInterval(update, 60_000);
     return () => clearInterval(id);
@@ -77,5 +103,5 @@ export function useScheduleLessons(isTomorrow: boolean) {
     [refresh],
   );
 
-  return { lessons, isLoading: !isReady, activeLessonId, refresh, handleDragEnd, dateStr };
+  return { lessons, isLoading: !isReady, activeLessonId, refresh, handleDragEnd, dateStr, targetDayOfWeek };
 }

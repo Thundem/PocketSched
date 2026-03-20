@@ -15,14 +15,8 @@ export default function DayScheduleScreen() {
   const isTomorrow = route.name === 'Tomorrow';
   const [isReordering, setIsReordering] = useState(false);
 
-  const { lessons, isLoading, activeLessonId, refresh, handleDragEnd, dateStr } =
+  const { lessons, isLoading, activeLessonId, refresh, handleDragEnd, dateStr, targetDayOfWeek } =
     useScheduleLessons(isTomorrow);
-
-  const targetDayOfWeek = (() => {
-    const d = new Date();
-    if (isTomorrow) d.setDate(d.getDate() + 1);
-    return d.getDay() === 0 ? 7 : d.getDay();
-  })();
 
   const onDragEnd = useCallback(
     async (args: { data: Lesson[] }) => {
