@@ -10,6 +10,7 @@ import ScheduleTabs from './ScheduleNavigator';
 import SettingsScreen from '../screens/SettingsScreen';
 import AddLessonScreen from '../screens/AddLessonScreen';
 import CropScreen from '../screens/CropScreen';
+import ExamsScreen from '../screens/ExamsScreen';
 import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
@@ -203,6 +204,8 @@ export default function RootNavigator() {
 
               if (route.name === 'ScheduleStackTab') {
                 iconName = focused ? 'calendar' : 'calendar-outline';
+              } else if (route.name === 'ExamsTab') {
+                iconName = focused ? 'school' : 'school-outline';
               } else if (route.name === 'Settings') {
                 iconName = focused ? 'settings' : 'settings-outline';
               }
@@ -216,6 +219,16 @@ export default function RootNavigator() {
           name="ScheduleStackTab" 
           component={ScheduleStack} 
           options={{ title: 'Розклад' }}
+        />
+        <Tab.Screen
+          name="ExamsTab"
+          component={ExamsScreen}
+          options={{ 
+            title: 'Сесія',
+            headerShown: true, 
+            headerStyle: { backgroundColor: colors.surface, borderBottomWidth: 0, elevation: 0 },
+            headerTitleStyle: { color: colors.onSurface, fontWeight: 'bold' },
+          }}
         />
         <Tab.Screen 
           name="Settings" 

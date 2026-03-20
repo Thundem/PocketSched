@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 import { Lesson, LessonOverride } from '../db/schema';
 import { getAllLessons, getOverridesForWeek } from '../db/database';
 import { getHiddenSubgroup, HiddenSubgroup } from '../services/settings';
+import { scheduleLessonReminders } from '../services/notifications';
 
 /** 3-week window starting from current Monday (covers this week + next 2) */
 function getWindowDates(): string[] {
@@ -51,6 +52,9 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     setOverrides(overrideData);
     setHiddenSubgroup(hiddenSub);
     setIsReady(true);
+    
+    // Оновлюємо нагадування у фоні
+    scheduleLessonReminders(lessonData, overrideData, hiddenSub).catch(console.error);
   }, []);
 
   // Load once at startup — all screens share this data
