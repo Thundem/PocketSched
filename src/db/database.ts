@@ -51,6 +51,8 @@ export const initDb = (): Promise<void> => {
     // Міграція: новий час для одноразового переносу
     try { await _dbInstance.execAsync(`ALTER TABLE lesson_overrides ADD COLUMN new_start_time TEXT DEFAULT NULL`); } catch {}
     try { await _dbInstance.execAsync(`ALTER TABLE lesson_overrides ADD COLUMN new_end_time TEXT DEFAULT NULL`); } catch {}
+    // Міграція: teacher_position
+    try { await _dbInstance.execAsync(`ALTER TABLE lessons ADD COLUMN teacher_position TEXT DEFAULT NULL`); } catch {}
   })();
   return _initPromise;
 };
@@ -68,8 +70,8 @@ export const insertLesson = async (lesson: Lesson) => {
   }
   const db = await getDb();
   await db.runAsync(
-    `INSERT INTO lessons (id, subject_name, lesson_type, teacher, room_or_link, start_time, end_time, day_of_week, subgroup, week_type, exam_date, sort_order) 
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO lessons (id, subject_name, lesson_type, teacher, room_or_link, start_time, end_time, day_of_week, subgroup, week_type, exam_date, sort_order, teacher_position) 
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 
     [
       lesson.id,
@@ -84,6 +86,7 @@ export const insertLesson = async (lesson: Lesson) => {
       lesson.week_type,
       lesson.exam_date || null,
       lesson.sort_order ?? null,
+      lesson.teacher_position || null,
     ]
   );
 };
@@ -134,6 +137,32 @@ export const clearAllLessons = async () => {
   await db.runAsync('DELETE FROM lessons');
 };
 
+export const clearRegularLessons = async () => {
+  if (Platform.OS === 'web') {
+    webMockDatabase = webMockDatabase.filter(l => !!l.exam_date);
+    return;
+  }
+  const db = await getDb();
+  await db.runAsync(`DELETE FROM lessons WHERE exam_date IS NULL OR exam_date = ''`);
+};
+
+export const deletePastExams = async () => {
+  if (Platform.OS === 'web') return;
+  const db = await getDb();
+  const all = await db.getAllAsync<Lesson>(`SELECT * FROM lessons WHERE exam_date IS NOT NULL AND exam_date != ''`);
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  for (const l of all) {
+    if (l.exam_date) {
+      const [d, m, y] = l.exam_date.split('.');
+      const examObj = new Date(Number(y), Number(m)-1, Number(d));
+      if (examObj < now) {
+        await db.runAsync('DELETE FROM lessons WHERE id = ?', [l.id]);
+      }
+    }
+  }
+};
+
 export const clearLessonsByDay = async (day_of_week: number) => {
   if (Platform.OS === 'web') {
     webMockDatabase = webMockDatabase.filter(l => l.day_of_week !== day_of_week || !!l.exam_date);
@@ -163,7 +192,7 @@ export const updateLesson = async (lesson: Lesson) => {
   const db = await getDb();
   await db.runAsync(
     `UPDATE lessons 
-     SET subject_name = ?, lesson_type = ?, teacher = ?, room_or_link = ?, start_time = ?, end_time = ?, day_of_week = ?, subgroup = ?, week_type = ?, exam_date = ?, sort_order = ?
+     SET subject_name = ?, lesson_type = ?, teacher = ?, room_or_link = ?, start_time = ?, end_time = ?, day_of_week = ?, subgroup = ?, week_type = ?, exam_date = ?, sort_order = ?, teacher_position = ?
      WHERE id = ?`,
 
     [
@@ -178,6 +207,7 @@ export const updateLesson = async (lesson: Lesson) => {
       lesson.week_type,
       lesson.exam_date || null,
       lesson.sort_order ?? null,
+      lesson.teacher_position || null,
       lesson.id
     ]
   );

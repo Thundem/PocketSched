@@ -9,6 +9,7 @@ import {
   getProfile, setProfile,
 } from '../services/settings';
 import { TimeEngine } from '../services/timeEngine';
+import { clearRegularLessons } from '../db/database';
 import { exportSchedule, importScheduleFromFile, importScheduleFromText } from '../services/shareSchedule';
 import { useScheduleStore } from '../stores/ScheduleContext';
 
@@ -199,6 +200,37 @@ export default function SettingsScreen() {
             </Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      {/* ── Очистка розкладу ── */}
+      <Text style={styles.sectionLabel}>ОЧИСТКА РОЗКЛАДУ</Text>
+      <View style={styles.settingBlock}>
+        <Text style={styles.settingDesc}>
+          Повністю видалити всі пари розкладу? (Створені як "Екзамен" залишаться)
+        </Text>
+        <TouchableOpacity
+          style={[styles.actionBtn, { backgroundColor: '#ff4d4d', marginTop: 8 }]}
+          onPress={() => {
+            Alert.alert(
+              'Увага',
+              'Видалити всі пари розкладу? Екзамени залишаться.',
+              [
+                { text: 'Скасувати', style: 'cancel' },
+                {
+                  text: 'Видалити',
+                  style: 'destructive',
+                  onPress: async () => {
+                    await clearRegularLessons();
+                    await refresh();
+                    Alert.alert('Готово', 'Розклад очищено');
+                  }
+                }
+              ]
+            );
+          }}
+        >
+          <Text style={styles.actionBtnText}>🗑️  Очистити розклад</Text>
+        </TouchableOpacity>
       </View>
 
       {/* ── Модалка імпорту (Expo Go — немає пікера) ── */}

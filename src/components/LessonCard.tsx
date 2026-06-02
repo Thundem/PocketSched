@@ -6,12 +6,19 @@ import { Lesson, WeekType } from '../db/schema';
 import { Ionicons } from '@expo/vector-icons';
 import { deleteLessonById, updateLesson, insertOverride } from '../db/database';
 
-/** Додає хвилини до рядка часу "HH:mm" */
+/** Безпечно додає або віднімає хвилини до рядка часу "HH:mm" */
 function addMinutes(time: string, mins: number): string {
-  const [h, m] = time.split(':').map(Number);
+  if (!time || !time.includes(':')) return time || '';
+  const [hStr, mStr] = time.split(':');
+  const h = Number(hStr) || 0;
+  const m = Number(mStr) || 0;
+  
   const total = h * 60 + m + mins;
-  const hh = Math.floor(total / 60) % 24;
-  const mm = total % 60;
+  // Коректна обробка від'ємного часу
+  const positiveTotal = (total % 1440 + 1440) % 1440;
+  
+  const hh = Math.floor(positiveTotal / 60);
+  const mm = positiveTotal % 60;
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
@@ -33,8 +40,8 @@ function abbreviateTeacher(name: string): string {
     .replace(/\[.*?\]/g, '')   // видаляємо квадратні дужки
     .replace(/^(доцент|асистент|професор|старший викладач|викладач)\s*/gi, '')
     .trim();
-  // Лишаємо тільки слова що починаються на кириличну літеру
-  const parts = cleaned.split(/\s+/).filter(p => /^[А-ЯІЇЄа-яіїє]/i.test(p));
+  // Лишаємо тільки слова що починаються на літеру (Кирилиця/Латиниця)
+  const parts = cleaned.split(/\s+/).filter(p => /^[А-ЯІЇЄа-яіїєA-Za-z]/i.test(p));
   if (parts.length < 2) return cleaned.trim() || name;
   // Прізвище + перші 2 ініціали (ім'я та по-батькові)
   const initials = parts.slice(1, 3).map((p: string) => p.charAt(0).toUpperCase() + '.').join('');
@@ -187,7 +194,9 @@ export default function LessonCard({ lesson, isActive, onDeleteSuccess, onMoveUp
 
         <View style={styles.detailsRow}>
           <Ionicons name="person-outline" size={16} color={colors.inactive} />
-          <Text style={styles.detailsText} numberOfLines={1}>{abbreviateTeacher(lesson.teacher)}</Text>
+          <Text style={styles.detailsText} numberOfLines={1}>
+            {lesson.teacher_position ? `${lesson.teacher_position} ` : ''}{abbreviateTeacher(lesson.teacher)}
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -224,7 +233,9 @@ export default function LessonCard({ lesson, isActive, onDeleteSuccess, onMoveUp
           </View>
           <View style={styles.modalRow}>
             <Ionicons name="person-outline" size={18} color={colors.inactive} />
-            <Text style={styles.modalInfoText}>{lesson.teacher}</Text>
+            <Text style={styles.modalInfoText}>
+              {lesson.teacher_position ? `${lesson.teacher_position} ` : ''}{lesson.teacher}
+            </Text>
           </View>
           <View style={styles.modalRow}>
             <Ionicons name="location-outline" size={18} color={colors.inactive} />
@@ -353,7 +364,11 @@ export default function LessonCard({ lesson, isActive, onDeleteSuccess, onMoveUp
               style={styles.modalBtnEdit}
               onPress={() => {
                 setDetailVisible(false);
-                navigation.navigate('AddLesson', { lesson });
+                if (lesson.exam_date) {
+                  navigation.navigate('ScheduleStackTab', { screen: 'AddLesson', params: { lesson } });
+                } else {
+                  navigation.navigate('AddLesson', { lesson });
+                }
               }}
             >
               <Ionicons name="create-outline" size={20} color="#fff" />

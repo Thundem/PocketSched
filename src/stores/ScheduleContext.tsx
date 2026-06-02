@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { Lesson, LessonOverride } from '../db/schema';
-import { getAllLessons, getOverridesForWeek } from '../db/database';
+import { getAllLessons, getOverridesForWeek, deletePastExams } from '../db/database';
 import { getHiddenSubgroup, HiddenSubgroup } from '../services/settings';
 import { scheduleLessonReminders } from '../services/notifications';
 
@@ -43,6 +43,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
   const [isReady, setIsReady] = useState(false);
 
   const refresh = useCallback(async () => {
+    await deletePastExams();
     const [lessonData, overrideData, hiddenSub] = await Promise.all([
       getAllLessons(),
       getOverridesForWeek(getWindowDates()),

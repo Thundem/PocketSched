@@ -5,6 +5,7 @@ export interface Lesson {
   subject_name: string;
   lesson_type: string; // Лекція, Лабораторна, Практика, Екзамен (+ опційно ' • 1 півпара' / ' • 2 півпара')
   teacher: string;
+  teacher_position?: string; // професор, асистент, доцент і тд
   room_or_link: string;
   start_time: string; // format: HH:mm
   end_time: string; // format: HH:mm
