@@ -23,6 +23,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.thundem.PocketSched",
+      "versionCode": 2,
       "enableProguardInReleaseBuilds": true
     },
     "assetBundlePatterns": [
