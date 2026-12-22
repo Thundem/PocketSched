@@ -356,6 +356,18 @@ export default function LessonCard({ lesson, isActive, onDeleteSuccess, onMoveUp
                 <Ionicons name="calendar-clear-outline" size={16} color={colors.primary} />
                 <Text style={styles.overrideBtnText}>Одноразово перенести...</Text>
               </TouchableOpacity>
+
+              {/* Створити екзамен з предмета */}
+              <TouchableOpacity
+                style={styles.overrideBtn}
+                onPress={() => {
+                  setDetailVisible(false);
+                  navigation.navigate('AddLesson', { examFromLesson: lesson });
+                }}
+              >
+                <Ionicons name="school-outline" size={16} color={colors.primary} />
+                <Text style={styles.overrideBtnText}>Створити екзамен...</Text>
+              </TouchableOpacity>
             </>
           )}
 
