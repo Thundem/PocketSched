@@ -69,11 +69,15 @@ jobs:
         run: chmod +x android/gradlew
 
       - name: Build release APK
-        run: cd android && ./gradlew assembleRelease
+        run: |
+          cd android && ./gradlew assembleRelease
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/pocketshed.apk
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PocketSched-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: pocketshed-apk
+          path: android/app/build/outputs/apk/release/pocketshed.apk
           if-no-files-found: error
